@@ -3,7 +3,7 @@
 // and show an alert if it is a knock, glass or alarm.
 
 const RATE = 16000;        // the model expects 16,000 samples per second
-const MIN_LOUDNESS = -40;  // ignore sounds quieter than this (dB), they can't be a real alert
+const MIN_LOUDNESS = -50;  // ignore sounds quieter than this (dB), they can't be a real alert
 
 const ALERTS = {
   knock: { text: 'Door knock', color: '#e09f3e', buzz: [150, 100, 150, 600, 150, 100, 150] },
@@ -66,7 +66,10 @@ async function start() {
     if (track.getCapabilities().torch) torch = track;
   } catch (e) { /* no torch, that's fine */ }
 
-  setInterval(check, 250);
+  // Run check() 4 times a second, and show any error on screen instead of failing silently
+  setInterval(() => {
+    try { check(); } catch (e) { setText('status', 'Error: ' + e.message); }
+  }, 250);
   document.getElementById('status').textContent = 'Listening...';
   document.getElementById('start').hidden = true;
 }
@@ -74,12 +77,12 @@ async function start() {
 function check() {
   // How loud is the last second? (0 dB = maximum, -60 dB = very quiet)
   const loudness = 10 * Math.log10(sound.reduce((sum, x) => sum + x * x, 0) / RATE + 1e-10);
-  document.getElementById('loudness').textContent = loudness.toFixed(0);
+  setText('loudness', loudness.toFixed(0));
 
   // The model was trained on 16-bit numbers, so scale -1..1 up to -32768..32767
   const t0 = performance.now();
   const scores = classifier.classify(Array.from(sound, (x) => x * 32767));
-  document.getElementById('time').textContent = (performance.now() - t0).toFixed(1);
+  setText('time', (performance.now() - t0).toFixed(1));
 
   // Remember the last 3 results and show their average
   recent.push(scores);
@@ -92,13 +95,11 @@ function check() {
 
   // Only alert if ALL of these are true:
   //  - the sound is loud enough
-  //  - the same label won the last 3 checks in a row
   //  - the average score is above the slider value
   //  - no alert in the last 5 seconds
   const best = Object.keys(avg).reduce((a, b) => (avg[a] > avg[b] ? a : b));
-  const topOf = (r) => Object.keys(r).reduce((a, b) => (r[a] > r[b] ? a : b));
-  const sameEachTime = recent.length === 3 && recent.every((r) => topOf(r) === best);
-  const threshold = document.getElementById('threshold').value / 100;
+  const slider = document.getElementById('threshold');
+  const threshold = slider ? slider.value / 100 : 0.5;
   const waitedLongEnough = Date.now() - lastAlert > 5000;
   const alertType = alertFor(best);
 
@@ -106,16 +107,20 @@ function check() {
   let reason = 'ready';
   if (!alertType) reason = 'not an alert sound';
   else if (loudness <= MIN_LOUDNESS) reason = 'too quiet';
-  else if (!sameEachTime) reason = 'waiting for 3 in a row';
   else if (avg[best] < threshold) reason = 'below the slider value';
   else if (!waitedLongEnough) reason = 'just alerted';
-  document.getElementById('reason').textContent =
-    `Heard: ${best} ${Math.round(avg[best] * 100)}% (${reason})`;
+  setText('reason', `Heard: ${best} ${Math.round(avg[best] * 100)}% (${reason})`);
 
   if (reason === 'ready') {
     lastAlert = Date.now();
     showAlert(alertType, avg[best]);
   }
+}
+
+// Write text into an element, if it exists on the page
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
 }
 
 // Match the model's label to an alert, ignoring capitals and extra words
