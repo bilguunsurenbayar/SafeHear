@@ -1,0 +1,15 @@
+body { font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 16px; }
+button { font-size: 1rem; padding: 10px 16px; margin: 4px 4px 4px 0; }
+#start { width: 100%; font-size: 1.2rem; }
+.small { color: #666; font-size: 0.85rem; }
+.bar { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.bar span { width: 90px; }
+.bar div { height: 16px; background: #2e86ab; }
+
+/* Full screen alert that flashes */
+#alert { position: fixed; inset: 0; display: flex; flex-direction: column;
+         align-items: center; justify-content: center; color: white; }
+#alert[hidden] { display: none; }
+#alert-text { font-size: 2.5rem; font-weight: bold; text-align: center; }
+.flash { animation: flash 0.5s steps(1) infinite; }
+@keyframes flash { 50% { background: white; color: black; } }

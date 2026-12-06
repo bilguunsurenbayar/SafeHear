@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- SafeHear phone app: listens, runs the Edge Impulse model, shows alerts -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SafeHear</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>SafeHear</h1>
+  <p id="status">Not listening</p>
+  <button id="start">Start listening</button>
+
+  <h2>What it hears</h2>
+  <div id="bars"></div>
+  <p class="small">Time per check: <span id="time">-</span> ms. Sound never leaves this phone.</p>
+
+  <h2>Test the alerts</h2>
+  <button onclick="showAlert('knock', 1)">Knock</button>
+  <button onclick="showAlert('glass', 1)">Glass</button>
+  <button onclick="showAlert('alarm', 1)">Alarm</button>
+
+  <h2>History</h2>
+  <ul id="log"></ul>
+
+  <div id="alert" hidden>
+    <p id="alert-text"></p>
+    <button onclick="closeAlert()">OK</button>
+  </div>
+
+  <!-- From Edge Impulse: Deployment > WebAssembly -->
+  <script src="edge-impulse-standalone.js"></script>
+  <script src="run-impulse.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
